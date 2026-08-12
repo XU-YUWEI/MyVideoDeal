@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>字幕任务 · VideoLingo 批次</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; background: #0f1115; color: #e8e8e8; }
+header { background: linear-gradient(135deg, #1e2a3a, #3a1e2a); padding: 18px 28px; display: flex; align-items: center; gap: 18px; }
+header h1 { font-size: 20px; }
+header .sub { color: #9aa4b2; font-size: 13px; margin-top: 4px; }
+.back { color: #4d8dff; font-size: 13px; text-decoration: none; margin-left: auto; padding: 6px 14px; border: 1px solid #2a2f3a; border-radius: 6px; }
+.back:hover { background: #1d2230; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 28px; background: #171a21; border-bottom: 1px solid #22262f; }
+.btn { padding: 8px 16px; border-radius: 6px; border: 1px solid #ff4d6d; background: #ff4d6d; color: #fff; cursor: pointer; font-size: 14px; font-weight: 600; }
+.btn:hover { filter: brightness(1.1); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn2 { padding: 8px 16px; border-radius: 6px; border: 1px solid #2a3f5f; background: #2a3f5f; color: #fff; cursor: pointer; font-size: 14px; font-weight: 600; }
+.btn2:hover { filter: brightness(1.15); }
+.btn2:disabled { opacity: .4; cursor: not-allowed; }
+.btn4 { padding: 8px 16px; border-radius: 6px; border: 1px solid #1f5f3a; background: #1f5f3a; color: #fff; cursor: pointer; font-size: 14px; font-weight: 600; }
+.btn4:hover { filter: brightness(1.15); }
+.btn4:disabled { opacity: .4; cursor: not-allowed; }
+.btn3 { padding: 8px 16px; border-radius: 6px; border: 1px solid #2a2f3a; background: #0f1115; color: #9aa4b2; cursor: pointer; font-size: 14px; }
+.btn3:hover { color: #e8e8e8; border-color: #4d8dff; }
+.btn3:disabled { opacity: .4; cursor: not-allowed; }
+.state { font-size: 13px; color: #9aa4b2; }
+.state b { color: #ffd166; }
+.state .run { color: #7ee787; }
+.state .idle { color: #9aa4b2; }
+.tts-state { font-size: 13px; }
+.tts-state .run { color: #7ee787; font-weight: 600; }
+.tts-state .idle { color: #9aa4b2; font-weight: 600; }
+.hint { font-size: 12px; color: #5a6270; }
+main { padding: 18px 28px; }
+.banner { background: #2a2415; border: 1px solid #ffd16655; color: #ffd166; font-size: 13px; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+.banner.err { background: #2a1515; border-color: #ff6b6b55; color: #ff6b6b; }
+.summary { display: flex; flex-wrap: wrap; gap: 12px 28px; font-size: 13px; color: #9aa4b2; margin-bottom: 18px; }
+.summary .ok { color: #7ee787; font-weight: 600; }
+.summary .pd { color: #9aa4b2; }
+.summary .wait { color: #ffd166; font-weight: 600; }
+.summary .bad { color: #ff6b6b; font-weight: 600; }
+.sec { margin-bottom: 26px; }
+.sec-title { font-size: 16px; margin-bottom: 10px; color: #e8e8e8; font-weight: 600; }
+.sec-title .tip { font-size: 12px; color: #5a6270; font-weight: 400; margin-left: 8px; }
+.tbl-wrap { overflow-x: auto; border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; background: #171a21; }
+th, td { padding: 10px 14px; text-align: left; font-size: 13px; border-bottom: 1px solid #22262f; vertical-align: middle; }
+th { background: #1d2230; color: #9aa4b2; font-weight: 600; white-space: nowrap; }
+tr:hover td { background: #1d2230; }
+td.fname { word-break: break-all; min-width: 240px; }
+.lang { color: #ffd166; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.b-done { background: #123b22; color: #7ee787; }
+.b-pending { background: #2a2f3a; color: #9aa4b2; }
+.b-wait { background: #3b3116; color: #ffd166; }
+.b-error { background: #3b1616; color: #ff6b6b; }
+.b-no { background: #22262f; color: #5a6270; }
+.file-ok { color: #7ee787; }
+.file-miss { color: #ff6b6b; }
+.file-url { color: #4d8dff; }
+.muted { color: #5a6270; font-size: 12px; }
+.empty { text-align: center; color: #9aa4b2; padding: 40px 0; font-size: 14px; }
+#updated { margin-left: auto; font-size: 12px; color: #5a6270; }
+/* ===== 角色 / 情感输入 ===== */
+.ed { width: 100%; min-width: 88px; background: #0f1115; color: #e8e8e8; border: 1px solid #2a2f3a; border-radius: 4px; padding: 5px 8px; font-size: 12px; }
+.ed:focus { outline: none; border-color: #4d8dff; }
+.ed:disabled { opacity: .35; cursor: not-allowed; }
+tr.dirty td { background: #232a18; }
+tr.dirty:hover td { background: #28301d; }
+.btn3.sm { padding: 4px 12px; font-size: 13px; }
+.btn5 { padding: 4px 12px; border-radius: 6px; border: 1px solid #5a3d1f; background: #2a2415; color: #ffd166; cursor: pointer; font-size: 12px; }
+.btn5:hover { filter: brightness(1.2); }
+.btn5:disabled { opacity: .35; cursor: not-allowed; }
+.ops { white-space: nowrap; }
+.ops .btn3.sm, .ops .btn5 { margin-right: 6px; }
+/* ===== 视频播放器弹窗 ===== */
+#pvModal { position: fixed; inset: 0; background: rgba(0,0,0,.78); z-index: 100; display: none; align-items: center; justify-content: center; padding: 24px; }
+.pv-box { background: #171a21; border: 1px solid #2a2f3a; border-radius: 10px; padding: 14px; width: min(960px, 96vw); }
+.pv-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 14px; color: #fff; word-break: break-all; }
+.pv-head .btn3 { margin-left: auto; white-space: nowrap; flex-shrink: 0; }
+#pvSrc { width: 100%; max-height: 70vh; background: #000; border-radius: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>VideoLingo 批次任务</h1>
+    <div class="sub">列表1 设置角色/情感后批量配音；列表2 查看配音成品并播放</div>
+  </div>
+  <a class="back" href="/" target="_blank">← 返回搜索页</a>
+</header>
+
+<div class="toolbar">
+  <button class="btn3" onclick="refreshNow()">刷新</button>
+  <button class="btn" id="btnSub" onclick="startBatch('subtitle')">批量添加字幕</button>
+  <button class="btn4" id="btnTts" onclick="startTts()">启动配音服务</button>
+  <button class="btn2" id="btnDub" onclick="startBatch('dubbing')">批量配音</button>
+  <button class="btn3" id="btnSaveAll" onclick="saveAll()" disabled>保存全部设置</button>
+  <span class="state" id="stateText">加载中...</span>
+  <span class="tts-state" id="ttsText"></span>
+  <span class="hint">角色/情感修改后请点击行内「保存」或顶部「保存全部设置」；配音前需先启动配音服务。</span>
+  <span id="updated"></span>
+</div>
+
+<main>
+  <div id="banners"></div>
+  <div class="summary" id="summary"></div>
+
+  <div class="sec">
+    <div class="sec-title">① 字幕视频 <span class="tip">显示任务表中全部视频；已加字幕（有 output_sub.mp4）的行可设置角色/情感</span></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>视频文件</th>
+            <th>语言</th>
+            <th>字幕状态</th>
+            <th>配音状态</th>
+            <th>角色1</th>
+            <th>角色2</th>
+            <th>角色3</th>
+            <th>情感1</th>
+            <th>情感2</th>
+            <th>情感3</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tbody1"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty1" style="display:none">任务表为空，暂无视频任务。</div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">② 配音视频 <span class="tip">已配音完成的视频（有 output_dub.mp4），点击播放查看效果</span></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>视频文件</th>
+            <th>语言</th>
+            <th>配音状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tbody2"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty2" style="display:none">暂无配音成品。在列表1设置好角色/情感后点击「批量配音」即可生成。</div>
+  </div>
+</main>
+
+<!-- ===== 视频播放器弹窗 ===== -->
+<div id="pvModal">
+  <div class="pv-box">
+    <div class="pv-head">
+      <span id="pvName"></span>
+      <button class="btn3" onclick="closePlayer()">关闭</button>
+    </div>
+    <video id="pvSrc" controls preload="auto"></video>
+  </div>
+</div>
+
+<!-- 下拉候选：音色 + 情感预设 -->
+<datalist id="dlPersona"></datalist>
+<datalist id="dlInstruct"></datalist>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const INSTRUCT_PRESETS = ['平静', '开心', '悲伤', '愤怒', '惊讶', '害怕', '厌恶', '紧张', '温柔', '坚定', '疑惑'];
+
+let personas = [];
+let tasks = [];            // 服务端任务列表（当前轮询快照）
+let settings = {};         // video_file -> {speaker:[..], instruct:[..], dirty:bool}（本地编辑状态）
+const DIRTY_CLASS = 'dirty';
+
+function fmtBytes(n) {
+  n = Number(n) || 0;
+  if (n <= 0) return '';
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1048576).toFixed(1) + ' MB';
+}
+
+function badge(s) {
+  return `<span class="badge b-${s.key}">${esc(s.text)}</span>`;
+}
+
+function mkSettings(t) {
+  return { speaker: t.speaker.slice(), instruct: t.instruct.slice(), dirty: false };
+}
+
+function getSettings(t) {
+  let s = settings[t.video_file];
+  if (!s) s = settings[t.video_file] = mkSettings(t);
+  return s;
+}
+
+function spkVal(t, j) { return getSettings(t).speaker[j]; }
+function insVal(t, j) { return getSettings(t).instruct[j]; }
+function isDirty(t) { return !!settings[t.video_file] && settings[t.video_file].dirty; }
+
+function dirtyCount() {
+  return tasks.filter(t => isDirty(t)).length;
+}
+
+function updateSaveAll() {
+  const n = dirtyCount();
+  $('btnSaveAll').disabled = n === 0;
+  $('btnSaveAll').textContent = n ? `保存全部设置 (${n})` : '保存全部设置';
+}
+
+/* ===== 渲染 ===== */
+function renderBanners(data) {
+  const html = [];
+  if (data.unregistered && data.unregistered.length) {
+    html.push(`<div class="banner">⚠️ input 目录有 ${data.unregistered.length} 个视频未登记到 tasks_setting.xlsx（可能下载中途停止）：
+      <span class="muted">${esc(data.unregistered.slice(0, 3).join('、'))}${data.unregistered.length > 3 ? ' 等' : ''}</span></div>`);
+  }
+  (data.warn || []).forEach(w => html.push(`<div class="banner err">${esc(w)}</div>`));
+  $('banners').innerHTML = html.join('');
+}
+
+function renderSummary(data) {
+  const s = data.summary, sub = s.subtitle, dub = s.dubbing;
+  $('summary').innerHTML =
+    `<span>字幕：<span class="ok">${sub.done} 完成</span> / <span class="pd">${sub.pending} 未处理</span> / <span class="bad">${sub.error} 失败</span>（共 ${sub.total}）</span>` +
+    `<span>配音：<span class="ok">${dub.done} 完成</span> / <span class="wait">${dub.pending} 待配音</span> / <span class="bad">${dub.error} 失败</span>（需配音 ${dub.total}）</span>`;
+}
+
+function renderState(data) {
+  const st = data.state;
+  if (st.running) {
+    const t = st.started_at ? new Date(st.started_at * 1000).toLocaleTimeString() : '';
+    const name = st.kind === 'dubbing' ? '配音' : '字幕';
+    $('stateText').innerHTML = `<b class="run">● ${name}批次运行中</b>（启动于 ${esc(t)}）`;
+    $('btnSub').disabled = true;
+    $('btnDub').disabled = true;
+  } else {
+    $('stateText').innerHTML = '<b class="idle">○ 无批次在运行</b>';
+    $('btnSub').disabled = false;
+    $('btnDub').disabled = false;
+  }
+  renderTts(data.tts);
+}
+
+function renderTts(tts) {
+  const h = (tts && tts.health) || {};
+  const up = !!h.up;
+  // 服务未启动时禁用批量配音（必须先生成字幕并启动配音服务）
+  $('btnDub').disabled = $('btnDub').disabled || !up;
+  $('btnDub').title = up ? '' : '需先启动配音服务才能批量配音';
+  // 服务已运行或已由本页面启动时，禁止重复启动
+  $('btnTts').disabled = up || !!(tts && tts.running);
+  $('btnTts').title = (up || (tts && tts.running))
+    ? '配音服务已在运行' : '启动 Qwen3TTS WebUI 配音服务（等同双击 bat，首次冷启动需几分钟）';
+  if (up) {
+    $('ttsText').innerHTML = '<span class="run">配音服务 ● 运行中</span>';
+    $('ttsText').title = '地址: ' + (h.url || '');
+  } else if (tts && tts.running) {
+    $('ttsText').innerHTML = '<span class="run">配音服务 ○ 启动中…</span>';
+    $('ttsText').title = '模型加载中，冷启动可能需要几分钟（之后启动很快），请稍候';
+  } else {
+    $('ttsText').innerHTML = '<span class="idle">配音服务 ○ 未启动</span>';
+    $('ttsText').title = '';
+  }
+}
+
+function renderTables(data) {
+  tasks = data.tasks || [];
+  // 保留本地未保存的编辑；未被编辑的行跟随服务端最新值（如 bat 写回的状态）
+  for (const t of tasks) {
+    if (!settings[t.video_file]) settings[t.video_file] = mkSettings(t);
+    else if (!settings[t.video_file].dirty) settings[t.video_file] = mkSettings(t);
+  }
+
+  const editable = t => !t.is_url && !!t.sub_file;      // 已加字幕才可编辑
+  const playable = t => !t.is_url && (t.file_exists || !!t.sub_file);
+
+  $('empty1').style.display = tasks.length ? 'none' : '';
+  $('tbody1').innerHTML = tasks.map((t, i) => {
+    const canEdit = editable(t);
+    const spk = j => `<input class="ed" list="dlPersona" value="${esc(spkVal(t, j))}"
+        data-row="${i}" data-field="speaker" data-idx="${j}"
+        ${canEdit ? '' : 'disabled'} placeholder="角色${j + 1}">`;
+    const ins = j => `<input class="ed" list="dlInstruct" value="${esc(insVal(t, j))}"
+        data-row="${i}" data-field="instruct" data-idx="${j}"
+        ${canEdit ? '' : 'disabled'} placeholder="情感${j + 1}">`;
+    // 操作：播放（字幕成品，无则原视频）
+    let playBtn = '';
+    if (t.sub_file) playBtn = `<button class="btn3 sm" onclick="playVideo(${i},'sub')">播放字幕</button>`;
+    else if (playable(t)) playBtn = `<button class="btn3 sm" onclick="playVideo(${i},'')">播放</button>`;
+    let resetBtn = '';
+    if (t.dubbing && t.dub_status_raw) {
+      resetBtn = `<button class="btn5" onclick="resetDub(${i})">重置为待配音</button>`;
+    }
+    const saveBtn = `<button class="btn3 sm save-btn" onclick="saveRow(${i})" ${canEdit ? '' : 'disabled'}>${isDirty(t) ? '保存*' : '保存'}</button>`;
+    return `<tr class="${isDirty(t) ? DIRTY_CLASS : ''}">
+      <td class="fname" title="${esc(t.video_file)}">${esc(t.video_file)}</td>
+      <td><span class="lang">${esc(t.source_lang || '-')}</span> → <span class="lang">${esc(t.target_lang || '-')}</span></td>
+      <td>${badge(t.sub_status)}</td>
+      <td>${badge(t.dub_status)}</td>
+      <td>${spk(0)}</td><td>${spk(1)}</td><td>${spk(2)}</td>
+      <td>${ins(0)}</td><td>${ins(1)}</td><td>${ins(2)}</td>
+      <td class="ops">${playBtn}${saveBtn}${resetBtn}</td>
+    </tr>`;
+  }).join('');
+
+  const dubbed = tasks.filter(t => !!t.dub_file);
+  $('empty2').style.display = dubbed.length ? 'none' : '';
+  $('tbody2').innerHTML = dubbed.map((t, i) => {
+    // 保持与原表顺序一致的引用（避免按新索引错位）
+    const ti = tasks.indexOf(t);
+    return `<tr>
+      <td class="fname" title="${esc(t.video_file)}">${esc(t.video_file)}</td>
+      <td><span class="lang">${esc(t.source_lang || '-')}</span> → <span class="lang">${esc(t.target_lang || '-')}</span></td>
+      <td>${badge(t.dub_status)}</td>
+      <td class="ops"><button class="btn3 sm" onclick="playVideo(${ti},'dub')">播放配音</button></td>
+    </tr>`;
+  }).join('');
+
+  updateSaveAll();
+}
+
+/* ===== 编辑 ===== */
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el.classList || !el.classList.contains('ed')) return;
+  const t = tasks[+el.dataset.row];
+  if (!t || !t.sub_file) return;          // 未加字幕的行不可编辑
+  const s = getSettings(t);
+  const j = +el.dataset.idx;
+  if (el.dataset.field === 'speaker') s.speaker[j] = el.value;
+  else s.instruct[j] = el.value;
+  if (!s.dirty) {
+    s.dirty = true;
+    const tr = el.closest('tr');
+    if (tr) tr.classList.add(DIRTY_CLASS);
+    // 更新行内保存按钮文字
+    const btn = el.closest('tr').querySelector('.save-btn');
+    if (btn) btn.textContent = '保存*';
+  }
+  updateSaveAll();
+});
+
+/* ===== 保存 ===== */
+async function postSettings(rows) {
+  try {
+    const resp = await fetch('/api/batch/update_settings', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rows })
+    });
+    const data = await resp.json();
+    if (!data.ok) { alert(data.error || '保存失败'); return false; }
+    return true;
+  } catch (e) {
+    alert('网络错误: ' + e);
+    return false;
+  }
+}
+
+async function saveRow(i) {
+  const t = tasks[i];
+  if (!t || !t.sub_file) return;
+  const s = getSettings(t);
+  if (await postSettings([{ video_file: t.video_file, speaker: s.speaker, instruct: s.instruct }])) {
+    s.dirty = false;
+    refreshNow();
+  }
+}
+
+async function saveAll() {
+  const rows = [];
+  for (const t of tasks) {
+    const s = settings[t.video_file];
+    if (s && s.dirty) rows.push({ video_file: t.video_file, speaker: s.speaker, instruct: s.instruct });
+  }
+  if (!rows.length) { alert('没有需要保存的修改'); return; }
+  if (await postSettings(rows)) {
+    rows.forEach(r => { settings[r.video_file].dirty = false; });
+    refreshNow();
+  }
+}
+
+/* ===== 重置为待配音 ===== */
+async function resetDub(i) {
+  const t = tasks[i];
+  if (!confirm(`确定把「${t.video_file}」重置为待配音？\n将清空 DubbingStatus，之后可重新批量配音。`)) return;
+  try {
+    const resp = await fetch('/api/batch/reset_dub', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ video_file: t.video_file })
+    });
+    const data = await resp.json();
+    if (!data.ok) { alert(data.error || '重置失败'); return; }
+    refreshNow();
+  } catch (e) {
+    alert('网络错误: ' + e);
+  }
+}
+
+/* ===== 视频播放 ===== */
+function playVideo(i, kind) {
+  const t = tasks[i];
+  if (!t) return;
+  $('pvName').textContent = t.video_file + (kind === 'dub' ? '（配音）' : kind === 'sub' ? '（字幕）' : '');
+  $('pvSrc').src = '/api/batch/play?name=' + encodeURIComponent(t.video_file) +
+    (kind ? '&kind=' + encodeURIComponent(kind) : '');
+  $('pvModal').style.display = 'flex';
+  $('pvSrc').play().catch(() => {});
+}
+
+function closePlayer() {
+  $('pvSrc').pause();
+  $('pvSrc').removeAttribute('src');
+  $('pvSrc').load();
+  $('pvModal').style.display = 'none';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('pvModal').style.display === 'flex') closePlayer();
+});
+$('pvModal').addEventListener('click', e => {
+  if (e.target === $('pvModal')) closePlayer();
+});
+
+/* ===== 刷新 ===== */
+async function refreshNow() {
+  $('updated').textContent = '更新中...';
+  try {
+    const resp = await fetch('/api/batch/tasks');
+    const data = await resp.json();
+    if (!data.ok) { $('updated').textContent = data.error || '获取失败'; return; }
+    renderBanners(data);
+    renderSummary(data);
+    renderState(data);
+    renderTables(data);
+    $('updated').textContent = '上次更新: ' + new Date().toLocaleTimeString();
+  } catch (e) {
+    $('updated').textContent = '网络错误: ' + e;
+  }
+}
+
+async function loadPersonas() {
+  try {
+    const resp = await fetch('/api/batch/personas');
+    const data = await resp.json();
+    personas = (data.personas || []);
+  } catch (e) {
+    personas = [];
+  }
+  $('dlPersona').innerHTML = personas.map(p => `<option value="${esc(p)}">`).join('')
+    + '<option value="">（自定义…）</option>';
+  $('dlInstruct').innerHTML = INSTRUCT_PRESETS.map(p => `<option value="${esc(p)}">`).join('');
+}
+
+async function startBatch(kind) {
+  const name = kind === 'dubbing' ? '批量配音' : '批量添加字幕';
+  if (!confirm(`确定启动「${name}」？将弹出独立控制台窗口执行，处理期间请勿操作 tasks_setting.xlsx。`)) return;
+  try {
+    const resp = await fetch('/api/batch/start', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind })
+    });
+    const data = await resp.json();
+    if (!data.ok) { alert(data.error || '启动失败'); return; }
+    refreshNow();
+  } catch (e) {
+    alert('网络错误: ' + e);
+  }
+}
+
+async function startTts() {
+  if (!confirm('确定启动配音服务？将以双击 bat 的方式打开独立控制台窗口加载 Qwen3TTS 模型（首次冷启动需几分钟，服务就绪后会自动打开网页）。')) return;
+  try {
+    const resp = await fetch('/api/tts/start', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    const data = await resp.json();
+    if (!data.ok) { alert(data.error || '启动失败'); return; }
+    refreshNow();
+  } catch (e) {
+    alert('网络错误: ' + e);
+  }
+}
+
+loadPersonas();
+refreshNow();
+// 编辑输入框聚焦时暂停自动刷新，避免打断输入
+setInterval(() => {
+  const a = document.activeElement;
+  if (a && (a.tagName === 'INPUT' || a.tagName === 'SELECT' || a.tagName === 'TEXTAREA')) return;
+  refreshNow();
+}, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube 视频搜索 & 热搜</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; background: #0f1115; color: #e8e8e8; }
+header { background: linear-gradient(135deg, #1e2a3a, #3a1e2a); padding: 22px 32px; }
+header h1 { font-size: 22px; margin-bottom: 6px; }
+header .sub { color: #9aa4b2; font-size: 13px; }
+/* Tab 导航 */
+.tabs { display: flex; gap: 8px; padding: 10px 32px; background: #171a21; position: sticky; top: 0; z-index: 9; }
+.tab { padding: 8px 20px; border-radius: 6px; border: 1px solid #2a2f3a; background: #0f1115; color: #9aa4b2; cursor: pointer; font-size: 14px; font-weight: 600; }
+.tab.active { background: #ff4d6d; border-color: #ff4d6d; color: #fff; }
+/* 平台切换 */
+.platform-bar { display: flex; gap: 8px; padding: 12px 32px 0; background: #171a21; }
+.pbtn { padding: 10px 30px; border-radius: 8px 8px 0 0; border: 1px solid #2a2f3a; border-bottom: none; background: #0f1115; color: #9aa4b2; cursor: pointer; font-size: 15px; font-weight: 700; }
+.pbtn.active { background: #ff4d6d; border-color: #ff4d6d; color: #fff; }
+.tools { padding: 16px 32px; background: #171a21; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+input, select, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #2a2f3a; background: #0f1115; color: #e8e8e8; outline: none; font-size: 14px; }
+#kw { flex: 1; min-width: 240px; }
+input[type=number] { width: 110px; }
+label.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #9aa4b2; }
+.btn { background: #ff4d6d; border-color: #ff4d6d; color: #fff; cursor: pointer; font-weight: 600; }
+.btn:hover { filter: brightness(1.1); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn2 { background: #2a3f5f; border-color: #2a3f5f; color: #fff; cursor: pointer; font-weight: 600; }
+.btn2:hover { filter: brightness(1.15); }
+.status { margin-top: 10px; font-size: 13px; color: #9aa4b2; min-height: 18px; display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
+.status .traffic { color: #ffd166; font-weight: 600; }
+.status .err { color: #ff6b6b; }
+main { padding: 20px 32px; }
+#count { color: #9aa4b2; font-size: 13px; margin-bottom: 12px; }
+#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+#tkGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+/* ===== 长操作进度条（全局浮动） ===== */
+#gprog { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 99; background: #171a21; border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px 16px; width: 380px; box-shadow: 0 4px 20px rgba(0,0,0,.5); }
+#gprog .gpbar { height: 8px; background: #2a2f3a; border-radius: 4px; overflow: hidden; }
+#gprog .gpf { height: 100%; width: 0; background: linear-gradient(90deg, #ffd166, #ff4d6d); transition: width .3s; }
+#gprog.indet .gpf { width: 35% !important; animation: gslide 1.1s infinite; }
+@keyframes gslide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+#gprog .gpt { margin-top: 6px; font-size: 12px; color: #9aa4b2; text-align: center; }
+/* 下载进度条 */
+.pbar { width: 100%; height: 8px; background: #2a2f3a; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+.pbar-fill { height: 100%; width: 0; background: linear-gradient(90deg, #ffd166, #ff4d6d); transition: width .3s; }
+.card { background: #171a21; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; transition: transform .15s; }
+.card:hover { transform: translateY(-3px); }
+.thumb { position: relative; display: block; aspect-ratio: 16/9; background: #000; overflow: hidden; }
+.thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #1d2230; color: #ffd166; font-size: 40px; }
+.dur { position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,.8); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+.info { padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.title { color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.title:hover { color: #ff4d6d; }
+.titlezh { color: #7ee787; font-size: 12px; }
+.channel { color: #9aa4b2; font-size: 12px; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: #9aa4b2; font-size: 12px; }
+.meta i { font-style: normal; color: #ffd166; margin-left: 2px; }
+.empty { text-align: center; color: #9aa4b2; padding: 60px 0; }
+.loading { text-align: center; color: #ffd166; padding: 30px 0; }
+footer { text-align: center; color: #5a6270; font-size: 12px; padding: 24px; }
+/* ===== 热搜区块 ===== */
+.hot-main { padding: 20px 32px; display: flex; flex-direction: column; gap: 24px; }
+.hot-block { background: #171a21; border-radius: 10px; padding: 16px 20px; }
+.hot-head { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.hot-head h2 { font-size: 16px; color: #fff; margin-right: 6px; }
+.hot-head select { width: 140px; }
+.hot-head .traffic { color: #ffd166; font-size: 12px; }
+.hot-head .hint { color: #5a6270; font-size: 12px; margin-left: auto; }
+.hot-list { display: flex; flex-direction: column; }
+.hot-item { display: flex; flex-direction: column; gap: 4px; padding: 9px 10px; border-radius: 6px; border-bottom: 1px solid #22262f; cursor: default; }
+.hot-item:hover { background: #1d2230; }
+.hot-item.clickable { cursor: pointer; }
+.hot-item.clickable:hover .htitle { color: #ff4d6d; }
+.hrow { display: flex; align-items: center; gap: 14px; width: 100%; }
+.rank { width: 30px; text-align: center; font-weight: 700; color: #ffd166; flex-shrink: 0; }
+.hot-item:nth-child(1) .rank { color: #ff4d6d; }
+.hot-item:nth-child(2) .rank { color: #ff9f43; }
+.hot-item:nth-child(3) .rank { color: #feca57; }
+.htitle { flex: 1; font-size: 14px; color: #e8e8e8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hheat { color: #9aa4b2; font-size: 12px; flex-shrink: 0; }
+.hregion { color: #ff9f43; font-size: 12px; flex-shrink: 0; }
+.hlink { color: #4d8dff; font-size: 12px; text-decoration: none; flex-shrink: 0; }
+.hlink:hover { text-decoration: underline; }
+.htr { font-size: 12px; color: #7ee787; padding-left: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hdesc { font-size: 12px; color: #6b7280; padding-left: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hsrc { color: #4d8dff; margin-right: 8px; }
+.hot-empty { text-align: center; color: #9aa4b2; padding: 30px 0; font-size: 13px; }
+.hot-loading { text-align: center; color: #ffd166; padding: 24px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>YouTube 视频搜索 & 热搜</h1>
+  <div class="sub">关键词搜索只抓取元数据；热搜分地区查看热门话题</div>
+  <a href="/batch_tasks" target="_blank" style="margin-left:auto; color:#4d8dff; font-size:13px; text-decoration:none; padding:6px 14px; border:1px solid #2a2f3a; border-radius:6px;">字幕任务 →</a>
+</header>
+
+<div class="platform-bar">
+  <button class="pbtn active" id="pyt" onclick="switchPlatform('youtube')">YouTube</button>
+  <button class="pbtn" id="ptk" onclick="switchPlatform('tiktok')">TikTok</button>
+</div>
+
+<!-- ========== YouTube 平台 ========== -->
+<div id="plat-youtube">
+<div class="tabs">
+  <button class="tab active" id="tabBtnSearch" onclick="switchTab('search')">关键词搜索</button>
+  <button class="tab" id="tabBtnHot" onclick="switchTab('hot')">热搜</button>
+  <button class="tab" id="tabBtnDownload" onclick="switchTab('download')">下载</button>
+</div>
+
+<!-- ========== 搜索 Tab ========== -->
+<div id="tab-search">
+  <div class="tools">
+    <div class="row">
+      <input id="kw" type="text" placeholder="输入搜索关键词（多个关键词用逗号分隔），例如：street food">
+      <select id="typeSel">
+        <option value="">分类：不限</option>
+        <option value="Film &amp; Animation">电影与动画</option>
+        <option value="Autos &amp; Vehicles">汽车与车辆</option>
+        <option value="Music">音乐</option>
+        <option value="Pets &amp; Animals">宠物与动物</option>
+        <option value="Sports">体育</option>
+        <option value="Travel &amp; Events">旅行</option>
+        <option value="Gaming">游戏</option>
+        <option value="People &amp; Blogs">人物与博客</option>
+        <option value="Comedy">喜剧</option>
+        <option value="Entertainment">娱乐</option>
+        <option value="News &amp; Politics">新闻与政治</option>
+        <option value="Howto &amp; Style">生活方式</option>
+        <option value="Education">教育</option>
+        <option value="Science &amp; Technology">科学与技术</option>
+        <option value="Nonprofits &amp; Activism">非营利与公益</option>
+      </select>
+      <input id="typeCustom" type="text" placeholder="自定义分类词(英文)" style="width:150px">
+      <button class="btn" id="btnSearch" onclick="doSearch()">搜索</button>
+      <button class="btn2" id="btnDl" onclick="doDownload()" disabled>下载JSON</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <select id="timeSel">
+        <option value="">时间：不限</option>
+        <option value="hour">最近1小时</option>
+        <option value="today">最近24小时</option>
+        <option value="week">最近一周</option>
+        <option value="month">最近一个月</option>
+        <option value="year">最近一年</option>
+      </select>
+      <input id="minDur" type="number" placeholder="最小时长(分钟)" style="width:130px">
+      <input id="maxDur" type="number" placeholder="最大时长(分钟)" style="width:130px">
+      <input id="minViews" type="number" placeholder="最低播放量" value="5000">
+      <input id="limitCount" type="number" placeholder="下载数量" value="10">
+      <label class="chk"><input id="sortHot" type="checkbox" checked> 按播放量从高到低</label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span style="font-size:13px;color:#9aa4b2">按频道：</span>
+      <input id="channelInput" type="text" placeholder="YouTube 频道链接或 @频道名（如 https://www.youtube.com/@MarkWiener），与关键词可同时用" style="flex:1">
+    </div>
+    <div class="status">
+      <span class="traffic" id="traffic">本次搜索消耗流量: --</span>
+      <span id="dlmsg"></span>
+      <span class="err" id="errmsg"></span>
+    </div>
+  </div>
+  <main>
+    <div id="count"></div>
+    <div id="loading" class="loading" style="display:none">正在搜索（仅抓取元数据，请稍候）...</div>
+    <div id="grid"></div>
+    <div class="empty" id="empty">还没有搜索结果。输入关键词后点击「搜索」。</div>
+  </main>
+</div>
+
+<!-- ========== 热搜 Tab ========== -->
+<div id="tab-hot" style="display:none">
+  <div class="hot-main">
+
+    <!-- YouTube 热搜 -->
+    <section class="hot-block">
+      <div class="hot-head">
+        <h2>YouTube 热搜</h2>
+        <select id="ytGeo"></select>
+        <button class="btn2" onclick="loadYtHot()">刷新</button>
+        <span class="traffic" id="ytTraffic"></span>
+        <span class="hint">点击热词 → 自动搜索该关键词的 YouTube 视频</span>
+      </div>
+      <div class="hot-list" id="ytList"><div class="hot-empty">选择地区后点击「刷新」</div></div>
+    </section>
+
+    <!-- 国内全网热搜 -->
+    <section class="hot-block">
+      <div class="hot-head">
+        <h2>国内全网热搜</h2>
+        <select id="cnPlat">
+          <option value="baidu">百度热榜</option>
+          <option value="bilibili">B站热榜</option>
+          <option value="toutiao">头条热榜</option>
+        </select>
+        <button class="btn2" onclick="loadCnHot()">刷新</button>
+        <span class="traffic" id="cnTraffic"></span>
+      </div>
+      <div class="hot-list" id="cnList"><div class="hot-empty">选择平台后点击「刷新」</div></div>
+    </section>
+
+  </div>
+</div>
+
+<!-- ========== 下载 Tab ========== -->
+<div id="tab-download" style="display:none">
+  <div class="tools">
+    <div class="row">
+      <select id="dlJson" style="min-width:280px"></select>
+      <input id="dlJsonPath" type="text" placeholder="或手动填写 JSON 完整路径" style="flex:1; min-width:240px">
+      <button class="btn2" onclick="refreshJsonList()">刷新列表</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="dlSaveDir" type="text" placeholder="保存目录" style="flex:1; min-width:260px" value="D:\videosoftware\20260323\remote\VideoLingo_IndexTTS2\VideoLingo\batch\input">
+      <input id="dlProxy" type="text" placeholder="代理" value="http://127.0.0.1:7897" style="width:200px">
+      <input id="dlWait" type="number" placeholder="间隔秒" value="15" style="width:90px" title="每个视频下载后的等待秒数（防封）">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="dlQuality" type="text" placeholder="画质格式" style="min-width:300px; flex:1" value="bestvideo+bestaudio[language=en-US]/best">
+      <select id="dlCookie" style="width:200px">
+        <option value="firefox" selected>Cookie: Firefox 浏览器</option>
+        <option value="file">Cookie: cookies.txt 文件</option>
+        <option value="none">Cookie: 无</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span style="font-size:13px;color:#9aa4b2">Excel 语言参数（Dubbing=1 配音 / 0 只翻译字幕）:</span>
+      <input id="dlSrc" type="text" value="en" style="width:64px" title="源语言">
+      <span style="color:#9aa4b2">→</span>
+      <input id="dlTgt" type="text" value="zh" style="width:64px" title="目标语言">
+      <input id="dlDub" type="number" value="1" min="0" max="1" style="width:64px" title="配音开关">
+      <button class="btn" id="btnDlStart" onclick="startDownload()">开始下载</button>
+      <button class="btn2" id="btnDlStop" onclick="stopDownload()" disabled>停止</button>
+    </div>
+    <div class="status">
+      <span id="dlStatus"></span>
+      <span class="err" id="dlErr"></span>
+    </div>
+  </div>
+  <main>
+    <div id="dlProgress" class="loading" style="display:none; text-align:left; padding:10px 0">加载中...</div>
+    <div id="dlList"></div>
+  </main>
+</div>
+</div><!-- /plat-youtube -->
+
+<!-- ========== TikTok 平台 ========== -->
+<div id="plat-tiktok" style="display:none">
+<div class="tabs">
+  <button class="tab active" id="ttkBtnSearch" onclick="switchTkTab('search')">关键词搜索</button>
+  <button class="tab" id="ttkBtnHot" onclick="switchTkTab('hot')">热搜</button>
+  <button class="tab" id="ttkBtnDownload" onclick="switchTkTab('download')">下载</button>
+</div>
+
+<!-- ========== TikTok 搜索 ========== -->
+<div id="ttab-search">
+  <div class="tools">
+    <div class="row">
+      <input id="tkKw" type="text" placeholder="输入 TikTok 搜索关键词，例如：street food">
+      <button class="btn" id="btnTkSearch" onclick="doTkSearch()">搜索</button>
+      <button class="btn2" id="btnTkDl" onclick="exportTkJson()" disabled>导出JSON</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <select id="tkSort">
+        <option value="0">排序：综合</option>
+        <option value="1">最多点赞</option>
+        <option value="2">最新</option>
+      </select>
+      <select id="tkPub">
+        <option value="0">时间：不限</option>
+        <option value="1">24小时内</option>
+        <option value="7">一周内</option>
+      </select>
+      <select id="tkRegion" style="width:120px"></select>
+      <input id="tkMinViews" type="number" placeholder="最低播放量" value="0" style="width:130px">
+      <input id="tkCount" type="number" placeholder="数量" value="10" style="width:90px">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span style="font-size:13px;color:#9aa4b2">分类（hashtag）：</span>
+      <select id="tkTypeSel" style="width:150px">
+        <option value="">分类：不限</option>
+        <option value="travel">#travel 旅行</option>
+        <option value="food">#food 美食</option>
+        <option value="fitness">#fitness 健身</option>
+        <option value="dance">#dance 舞蹈</option>
+        <option value="pets">#pets 宠物</option>
+        <option value="comedy">#comedy 搞笑</option>
+        <option value="beauty">#beauty 美妆</option>
+        <option value="tech">#tech 科技</option>
+        <option value="gaming">#gaming 游戏</option>
+        <option value="fashion">#fashion 时尚</option>
+        <option value="diy">#diy 手工</option>
+        <option value="music">#music 音乐</option>
+        <option value="sports">#sports 体育</option>
+        <option value="education">#education 教育</option>
+        <option value="autos">#autos 汽车</option>
+      </select>
+      <input id="tkTypeCustom" type="text" placeholder="自定义标签(英文，如 asmr)" style="width:170px">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span style="font-size:13px;color:#9aa4b2">按用户：</span>
+      <input id="tkUser" type="text" placeholder="TikTok 用户名或主页链接（如 @travelicious88），与关键词可同时用" style="flex:1">
+    </div>
+    <div class="status">
+      <span class="traffic" id="tkTraffic">--</span>
+      <span id="tkDlMsg"></span>
+      <span class="err" id="tkErr"></span>
+    </div>
+  </div>
+  <main>
+    <div id="tkCountText"></div>
+    <div id="tkLoading" class="loading" style="display:none">正在搜索 TikTok（请稍候）...</div>
+    <div id="tkGrid"></div>
+    <div class="empty" id="tkEmpty">还没有搜索结果。输入关键词后点击「搜索」。</div>
+  </main>
+</div>
+
+<!-- ========== TikTok 热搜 ========== -->
+<div id="ttab-hot" style="display:none">
+  <div class="hot-main">
+    <section class="hot-block">
+      <div class="hot-head">
+        <h2>TikTok 热搜</h2>
+        <select id="tkHotRegion" style="width:120px"></select>
+        <input id="tkHotCount" type="number" value="30" style="width:80px" title="数量">
+        <button class="btn2" onclick="loadTkHot()">刷新</button>
+        <span class="traffic" id="tkHotTraffic"></span>
+        <span class="hint">点击视频 → 新标签打开</span>
+      </div>
+      <div class="hot-list" id="tkHotList"><div class="hot-empty">选择地区后点击「刷新」</div></div>
+    </section>
+  </div>
+</div>
+
+<!-- ========== TikTok 下载 ========== -->
+<div id="ttab-download" style="display:none">
+  <div class="tools">
+    <div class="row">
+      <select id="tkDlJson" style="min-width:280px"></select>
+      <input id="tkDlJsonPath" type="text" placeholder="或手动填写 JSON 完整路径" style="flex:1; min-width:240px">
+      <button class="btn2" onclick="refreshTkJsonList()">刷新列表</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="tkDlSaveDir" type="text" placeholder="保存目录" style="flex:1; min-width:260px" value="D:\videosoftware\20260323\remote\VideoLingo_IndexTTS2\VideoLingo\batch\input">
+      <input id="tkDlProxy" type="text" placeholder="代理" value="http://127.0.0.1:7897" style="width:200px">
+      <input id="tkDlWait" type="number" placeholder="间隔秒" value="15" style="width:90px" title="每个视频下载后的等待秒数（防封）">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="tkDlQuality" type="text" placeholder="画质格式" style="min-width:300px; flex:1" value="best">
+      <select id="tkDlCookie" style="width:200px">
+        <option value="firefox" selected>Cookie: Firefox 浏览器</option>
+        <option value="file">Cookie: cookies.txt 文件</option>
+        <option value="none">Cookie: 无</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span style="font-size:13px;color:#9aa4b2">Excel 语言参数（Dubbing=1 配音 / 0 只翻译字幕）:</span>
+      <input id="tkDlSrc" type="text" value="en" style="width:64px" title="源语言">
+      <span style="color:#9aa4b2">→</span>
+      <input id="tkDlTgt" type="text" value="zh" style="width:64px" title="目标语言">
+      <input id="tkDlDub" type="number" value="1" min="0" max="1" style="width:64px" title="配音开关">
+      <button class="btn" id="btnTkDlStart" onclick="startTkDownload()">开始下载</button>
+      <button class="btn2" id="btnTkDlStop" onclick="stopTkDownload()" disabled>停止</button>
+    </div>
+    <div class="status">
+      <span id="tkDlStatus"></span>
+      <span class="err" id="tkDlErr"></span>
+    </div>
+  </div>
+  <main>
+    <div id="tkDlProgress" class="loading" style="display:none; text-align:left; padding:10px 0">加载中...</div>
+    <div id="tkDlList"></div>
+  </main>
+</div>
+</div><!-- /plat-tiktok -->
+
+<footer>yt_search_tool v2 - 本地服务，仅本机访问</footer>
+
+<!-- 全局长操作进度条 -->
+<div id="gprog">
+  <div class="gpbar"><div class="gpf" id="gprogFill"></div></div>
+  <div class="gpt" id="gprogText">处理中...</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ========== 全局长操作进度条 ========== */
+let gprogTimer = null;
+async function pollProgress() {
+  try {
+    const r = await fetch('/api/progress');
+    const d = await r.json();
+    if (!d.ok) return;
+    const box = $('gprog');
+    if (d.active) {
+      box.style.display = 'block';
+      box.classList.toggle('indet', !!d.indet);
+      $('gprogFill').style.width = d.indet ? '' : (d.percent + '%');
+      $('gprogText').textContent = d.text || '处理中...';
+    } else {
+      box.style.display = 'none';
+    }
+  } catch (e) { /* 服务暂不可用时忽略 */ }
+}
+function startProgressPolling() {
+  if (gprogTimer) clearInterval(gprogTimer);
+  pollProgress();
+  gprogTimer = setInterval(pollProgress, 800);
+}
+startProgressPolling();
+
+function fmtCount(n) {
+  n = n || 0;
+  if (n >= 100000000) return (n / 100000000).toFixed(1) + '亿';
+  if (n >= 10000) return (n / 10000).toFixed(1) + '万';
+  return String(n);
+}
+function fmtBytes(b) {
+  if (b >= 1048576) return (b / 1048576).toFixed(2) + ' MB';
+  return (b / 1024).toFixed(1) + ' KB';
+}
+function fmtDur(s) {
+  s = s || 0;
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0')
+           : m + ':' + String(x).padStart(2, '0');
+}
+function fmtDate(ymd) {
+  return ymd && ymd.length === 8 ? ymd.slice(0,4) + '-' + ymd.slice(4,6) + '-' + ymd.slice(6,8) : '-';
+}
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/* ========== 平台切换 ========== */
+function switchPlatform(p) {
+  $('plat-youtube').style.display = p === 'youtube' ? '' : 'none';
+  $('plat-tiktok').style.display = p === 'tiktok' ? '' : 'none';
+  $('pyt').classList.toggle('active', p === 'youtube');
+  $('ptk').classList.toggle('active', p === 'tiktok');
+  if (p === 'tiktok') initTkRegions();
+}
+let tkRegionsReady = false;
+function initTkRegions() {
+  if (tkRegionsReady) return;
+  tkRegionsReady = true;
+  const opts = [["US","美国"],["JP","日本"],["KR","韩国"],["GB","英国"],
+    ["DE","德国"],["FR","法国"],["CA","加拿大"],["AU","澳大利亚"],
+    ["IN","印度"],["MX","墨西哥"],["BR","巴西"],["ID","印尼"]
+  ].map(r => `<option value="${r[0]}">${r[1]}</option>`).join('');
+  $('tkRegion').innerHTML = opts;
+  $('tkHotRegion').innerHTML = opts;
+}
+
+/* ========== Tab 切换 ========== */
+function switchTab(name) {
+  $('tab-search').style.display = name === 'search' ? '' : 'none';
+  $('tab-hot').style.display = name === 'hot' ? '' : 'none';
+  $('tab-download').style.display = name === 'download' ? '' : 'none';
+  $('tabBtnSearch').classList.toggle('active', name === 'search');
+  $('tabBtnHot').classList.toggle('active', name === 'hot');
+  $('tabBtnDownload').classList.toggle('active', name === 'download');
+  if (name === 'hot') initHot();
+  if (name === 'download') initDownload();
+}
+function switchTkTab(name) {
+  $('ttab-search').style.display = name === 'search' ? '' : 'none';
+  $('ttab-hot').style.display = name === 'hot' ? '' : 'none';
+  $('ttab-download').style.display = name === 'download' ? '' : 'none';
+  $('ttkBtnSearch').classList.toggle('active', name === 'search');
+  $('ttkBtnHot').classList.toggle('active', name === 'hot');
+  $('ttkBtnDownload').classList.toggle('active', name === 'download');
+  if (name === 'download') initTkDownload();
+}
+let hotReady = false;
+async function initHot() {
+  if (hotReady) return;
+  hotReady = true;
+  try {
+    const resp = await fetch('/api/regions');
+    const data = await resp.json();
+    const opts = data.regions.map(r => `<option value="${r.code}">${r.name}</option>`).join('');
+    $('ytGeo').innerHTML = '<option value="GLOBAL">全部</option>' + opts;
+  } catch (e) { /* 忽略，下拉为空 */ }
+  loadYtHot();
+  loadCnHot();
+}
+
+/* ========== 热搜加载 ========== */
+function renderHotList(elId, items, clickable) {
+  const el = $(elId);
+  if (!items.length) { el.innerHTML = '<div class="hot-empty">暂无数据</div>'; return; }
+  el.innerHTML = items.map(it => {
+    const cls = clickable ? 'hot-item clickable' : 'hot-item';
+    const open = it.url ? `<a class="hlink" href="${esc(it.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">打开</a>` : '';
+    const region = it.region ? `<span class="hregion">${esc(it.region)}</span>` : '';
+    const zhLine = it.title_zh && it.title_zh !== it.title
+      ? `<div class="htr" title="${esc(it.title_zh)}">${esc(it.title_zh)}</div>` : '';
+    const descLine = (it.desc || it.source)
+      ? `<div class="hdesc">${it.source ? `<span class="hsrc">${esc(it.source)}</span>` : ''}${esc(it.desc || '')}</div>` : '';
+    const zhDescLine = it.desc_zh && it.desc_zh !== it.desc && it.desc_zh !== it.title_zh
+      ? `<div class="htr" title="${esc(it.desc_zh)}">${esc(it.desc_zh)}</div>` : '';
+    return `<div class="${cls}" ${clickable ? `onclick="hotSearch('${esc(it.title)}')"` : ''}>
+      <div class="hrow">
+        <span class="rank">${it.rank}</span>
+        ${region}
+        <span class="htitle" title="${esc(it.title)}">${esc(it.title)}</span>
+        <span class="hheat">${esc(it.heat)}</span>${open}
+      </div>${zhLine}${zhDescLine}${descLine}
+    </div>`;
+  }).join('');
+}
+
+async function loadYtHot() {
+  const geo = $('ytGeo').value;
+  $('ytTraffic').textContent = '加载中...';
+  $('ytList').innerHTML = '<div class="hot-loading">加载中...</div>';
+  try {
+    const resp = await fetch('/api/hot/global', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ geo })
+    });
+    const data = await resp.json();
+    if (!data.ok) { $('ytTraffic').textContent = data.error || '获取失败'; return; }
+    $('ytTraffic').textContent = '本次热搜消耗流量: ' + fmtBytes(data.traffic_bytes) + '  共 ' + data.count + ' 条';
+    renderHotList('ytList', data.items, true);
+  } catch (e) {
+    $('ytTraffic').textContent = '网络错误: ' + e;
+  }
+}
+
+async function loadCnHot() {
+  const platform = $('cnPlat').value;
+  $('cnTraffic').textContent = '加载中...';
+  $('cnList').innerHTML = '<div class="hot-loading">加载中...</div>';
+  try {
+    const resp = await fetch('/api/hot/cn', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ platform })
+    });
+    const data = await resp.json();
+    if (!data.ok) { $('cnTraffic').textContent = data.error || '获取失败'; return; }
+    $('cnTraffic').textContent = '直连 0 KB（不计流量）  共 ' + data.count + ' 条';
+    renderHotList('cnList', data.items, false);
+  } catch (e) {
+    $('cnTraffic').textContent = '网络错误: ' + e;
+  }
+}
+
+/* 点击 YouTube 热词 → 切回搜索并搜索该词 */
+function hotSearch(title) {
+  switchTab('search');
+  $('kw').value = title;
+  doSearch();
+}
+
+/* ========== 关键词搜索 ========== */
+async function doSearch() {
+  const kw = $('kw').value.trim();
+  const ch = $('channelInput').value.trim();
+  // 类型词：预置类型 + 自定义类型词，与关键词拼接组合
+  const typeWords = [];
+  const preset = $('typeSel').value;
+  const custom = $('typeCustom').value.trim();
+  if (preset) typeWords.push(preset);
+  if (custom) typeWords.push(custom);
+  const finalKw = [kw, ...typeWords].filter(Boolean).join(',');
+  if (!finalKw && !ch) { $('errmsg').textContent = '请输入搜索关键词或频道'; return; }
+  $('errmsg').textContent = '';
+  setBusy(true);
+  const body = {
+    keyword: finalKw,
+    channel: ch,
+    time_range: $('timeSel').value,
+    min_duration: (parseInt($('minDur').value) || 0) * 60,
+    max_duration: (parseInt($('maxDur').value) || 0) * 60,
+    min_views: parseInt($('minViews').value) || 0,
+    limit_count: parseInt($('limitCount').value) || 10,
+    sort_hot: $('sortHot').checked
+  };
+  try {
+    const resp = await fetch('/api/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await resp.json();
+    if (!data.ok) { $('errmsg').textContent = data.error || '搜索失败'; render([]); return; }
+    $('traffic').textContent = '本次搜索消耗流量: ' + fmtBytes(data.traffic_bytes)
+                             + '   共 ' + data.count + ' 条';
+    render(data.results);
+    $('btnDl').disabled = data.count === 0;
+  } catch (e) {
+    $('errmsg').textContent = '网络错误: ' + e;
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function doDownload() {
+  $('dlmsg').textContent = '正在保存...';
+  try {
+    const resp = await fetch('/api/download_json', { method: 'POST' });
+    const data = await resp.json();
+    if (!data.ok) { $('errmsg').textContent = data.error || '保存失败'; return; }
+    $('dlmsg').textContent = '已保存: ' + data.path + '（' + data.count + ' 条）';
+  } catch (e) {
+    $('errmsg').textContent = '网络错误: ' + e;
+  }
+}
+
+function render(list) {
+  const grid = $('grid');
+  if (!list.length) {
+    grid.innerHTML = '';
+    $('empty').style.display = 'block';
+    $('count').textContent = '';
+    return;
+  }
+  $('empty').style.display = 'none';
+  $('count').textContent = '共 ' + list.length + ' 条（仅元数据，未下载视频）';
+  grid.innerHTML = list.map(v => `
+    <div class="card">
+      <a class="thumb" href="${esc(v.url)}" target="_blank">
+        <img src="${esc(v.thumbnail)}" loading="lazy" alt="${esc(v.title)}"
+             onerror="this.src='https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg'">
+        <span class="dur">${fmtDur(v.duration)}</span>
+      </a>
+      <div class="info">
+        <a class="title" href="${esc(v.url)}" target="_blank">${esc(v.title)}</a>
+        ${v.title_zh && v.title_zh !== v.title ? `<div class="titlezh">${esc(v.title_zh)}</div>` : ''}
+        <div class="channel">${esc(v.channel)}</div>
+        <div class="meta">
+          <span>播放: ${fmtCount(v.view_count)}</span>
+          <span>点赞: ${fmtCount(v.like_count)}</span>
+          <span>上传: ${fmtDate(v.upload_date)}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function setBusy(b) {
+  $('btnSearch').disabled = b;
+  $('loading').style.display = b ? 'block' : 'none';
+}
+
+$('kw').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+$('cnPlat').addEventListener('change', loadCnHot);
+$('ytGeo').addEventListener('change', loadYtHot);
+
+/* ========== 下载 Tab ========== */
+let dlPolling = false;
+async function initDownload() {
+  if (!dlPolling) { dlPolling = true; pollDownloadStatus(); }
+  refreshJsonList();
+}
+
+async function refreshJsonList() {
+  try {
+    const resp = await fetch('/api/download/list_json');
+    const data = await resp.json();
+    if (!data.ok) { $('dlErr').textContent = data.error || '获取JSON列表失败'; return; }
+    const sel = $('dlJson');
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">-- 选择 output/ 下的 JSON --</option>'
+      + data.files.map(f => `<option value="${esc(f.path)}">${esc(f.name)}（${(f.size / 1024).toFixed(0)}KB）</option>`).join('');
+    sel.value = prev;
+  } catch (e) {
+    $('dlErr').textContent = '网络错误: ' + e;
+  }
+}
+
+function getJsonPath() {
+  const manual = $('dlJsonPath').value.trim();
+  return manual || $('dlJson').value;
+}
+
+async function startDownload() {
+  const body = {
+    json_path: getJsonPath(),
+    save_dir: $('dlSaveDir').value.trim(),
+    proxy: $('dlProxy').value.trim(),
+    quality: $('dlQuality').value.trim(),
+    wait_seconds: parseInt($('dlWait').value) || 0,
+    cookie_mode: $('dlCookie').value,
+    src_lang: $('dlSrc').value.trim(),
+    tgt_lang: $('dlTgt').value.trim(),
+    dubbing: parseInt($('dlDub').value) || 0
+  };
+  $('dlErr').textContent = '';
+  try {
+    const resp = await fetch('/api/download/start', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await resp.json();
+    if (!data.ok) { $('dlErr').textContent = data.error || '启动失败'; return; }
+    pollDownloadStatus();
+  } catch (e) {
+    $('dlErr').textContent = '网络错误: ' + e;
+  }
+}
+
+async function stopDownload() {
+  try { await fetch('/api/download/stop', { method: 'POST' }); }
+  catch (e) { /* 忽略 */ }
+  $('dlStatus').textContent += '（正在停止...）';
+}
+
+function dlLine(v) {
+  const st = v.status || '';
+  const color = st === '成功' ? '#7ee787' : st === '失败' ? '#ff6b6b' : '#9aa4b2';
+  const size = v.size ? fmtBytes(v.size) : '';
+  if (st === '成功') {
+    return `<div style="font-size:13px;padding:4px 0;border-bottom:1px solid #22262f">
+      <span style="color:${color};margin-right:8px">${esc(st)}</span>
+      <span>${esc(v.title)}</span>
+      <span style="color:#ffd166;font-size:12px;margin-left:8px">${esc(size)}</span>
+      <span style="color:#5a6270;font-size:12px;margin-left:8px">${esc(v.info || '')}</span>
+      <div class="pbar" style="height:4px;margin:4px 0 2px"><div class="pbar-fill" style="width:100%;background:#2ea043"></div></div>
+    </div>`;
+  }
+  return `<div style="font-size:13px;padding:4px 0;border-bottom:1px solid #22262f">
+    <span style="color:${color};margin-right:8px">${esc(st)}</span>
+    <span>${esc(v.title)}</span>
+    <span style="color:#5a6270;font-size:12px;margin-left:8px">${esc(v.info || '')}</span>
+  </div>`;
+}
+
+// 当前正在下载的视频行：实时百分比条 + 已下载/总大小 + 速度
+function dlCurLine(s) {
+  const pct = Math.max(0, Math.min(100, Math.round(s.dl_pct || 0)));
+  let sizeTxt = '';
+  if (s.dl_total_bytes) {
+    sizeTxt = `已下载 ${fmtBytes(s.dl_bytes || 0)} / ${fmtBytes(s.dl_total_bytes)}`;
+  } else if (s.dl_bytes) {
+    sizeTxt = `已下载 ${fmtBytes(s.dl_bytes)}`;
+  }
+  if (s.dl_speed) sizeTxt += `　速度 ${fmtBytes(s.dl_speed)}/s`;
+  return `<div style="font-size:13px;padding:4px 0;border-bottom:1px solid #22262f">
+    <span style="color:#ffd166;margin-right:8px">下载中</span>
+    <span>${esc(s.current)}</span>
+    <div class="pbar" style="margin:4px 0 2px"><div class="pbar-fill" style="width:${pct}%"></div></div>
+    <span style="color:#9aa4b2;font-size:12px">${pct}%${sizeTxt ? '　' + esc(sizeTxt) : ''}</span>
+  </div>`;
+}
+
+async function pollDownloadStatus() {
+  if (!dlPolling) dlPolling = true;
+  try {
+    const resp = await fetch('/api/download/status');
+    const s = await resp.json();
+    if (!s.ok) return;
+    $('btnDlStart').disabled = s.running;
+    $('btnDlStop').disabled = !s.running;
+    if (s.error) $('dlErr').textContent = s.error;
+    if (s.running || s.finished) {
+      $('dlProgress').style.display = '';
+      const pct = s.total ? Math.round(s.index / s.total * 100) : 0;
+      const tfb = s.traffic_bytes || 0;
+      let html = `<div class="pbar"><div class="pbar-fill" style="width:${pct}%"></div></div>`;
+      html += '状态: ' + esc(s.message) + '<br>';
+      if (s.total) html += `进度: ${s.index}/${s.total}（${pct}%）　成功 ${s.done}　失败 ${s.failed}　跳过 ${s.skipped}`;
+      if (tfb > 0) html += `<br>本次下载流量: ${fmtBytes(tfb)}`;
+      if (s.excel) {
+        html += s.excel.error
+          ? '<br>Excel 写入失败: ' + esc(s.excel.error)
+          : `<br>已写入 tasks_setting.xlsx：新增 ${s.excel.added} 条，共 ${s.excel.total} 条（${esc(s.excel.path)}）`;
+      }
+      $('dlProgress').innerHTML = html;
+    } else {
+      $('dlProgress').style.display = 'none';
+    }
+    $('dlList').innerHTML = s.results.map(dlLine).join('') +
+      (s.running && s.current ? dlCurLine(s) : '');
+    if (s.running) setTimeout(pollDownloadStatus, 1000);
+  } catch (e) {
+    $('dlErr').textContent = '网络错误: ' + e;
+  }
+}
+
+/* ================= TikTok 搜索 ================= */
+function fmtTs(ts) {
+  if (!ts) return '-';
+  const d = new Date(ts * 1000);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function setTkBusy(b) {
+  $('btnTkSearch').disabled = b;
+  $('tkLoading').style.display = b ? 'block' : 'none';
+}
+async function doTkSearch() {
+  const kw = $('tkKw').value.trim();
+  const user = $('tkUser').value.trim();
+  // 分类词：预置 hashtag + 自定义标签，与关键词拼接组合
+  const typeWords = [];
+  const preset = $('tkTypeSel').value;
+  const custom = $('tkTypeCustom').value.trim();
+  if (preset) typeWords.push(preset);
+  if (custom) typeWords.push(custom);
+  const finalKw = [kw, ...typeWords].filter(Boolean).join(',');
+  if (!finalKw && !user) { $('tkErr').textContent = '请输入搜索关键词、用户或选择分类'; return; }
+  $('tkErr').textContent = '';
+  setTkBusy(true);
+  const body = {
+    keyword: finalKw,
+    user: user,
+    count: parseInt($('tkCount').value) || 10,
+    sort: $('tkSort').value,
+    publish_time: $('tkPub').value,
+    region: $('tkRegion').value,
+    min_views: parseInt($('tkMinViews').value) || 0
+  };
+  try {
+    const resp = await fetch('/api/tiktok/search', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await resp.json();
+    if (!data.ok) { $('tkErr').textContent = data.error || '搜索失败'; renderTkGrid([]); return; }
+    $('tkTraffic').textContent = '本次搜索消耗流量: ' + fmtBytes(data.traffic_bytes)
+                               + '   共 ' + data.count + ' 条';
+    renderTkGrid(data.results);
+    $('btnTkDl').disabled = data.count === 0;
+  } catch (e) {
+    $('tkErr').textContent = '网络错误: ' + e;
+  } finally {
+    setTkBusy(false);
+  }
+}
+function renderTkGrid(list) {
+  const grid = $('tkGrid');
+  if (!list.length) {
+    grid.innerHTML = '';
+    $('tkEmpty').style.display = 'block';
+    $('tkCountText').textContent = '';
+    return;
+  }
+  $('tkEmpty').style.display = 'none';
+  $('tkCountText').textContent = '共 ' + list.length + ' 条（仅元数据，未下载视频）';
+  grid.innerHTML = list.map(v => {
+    const thumb = v.cover
+      ? `<img src="${esc(v.cover)}" loading="lazy" alt="${esc(v.title)}">`
+      : `<div class="thumb-ph">▶</div>`;
+    return `
+    <div class="card">
+      <a class="thumb" href="${esc(v.url)}" target="_blank">
+        ${thumb}
+        <span class="dur">${fmtDur(v.duration)}</span>
+      </a>
+      <div class="info">
+        <a class="title" href="${esc(v.url)}" target="_blank">${esc(v.title)}</a>
+        ${v.title_zh && v.title_zh !== v.title ? `<div class="titlezh">${esc(v.title_zh)}</div>` : ''}
+        <div class="channel">@${esc(v.author_id)}</div>
+        <div class="meta">
+          <span>播放: ${fmtCount(v.play_count)}</span>
+          <span>点赞: ${fmtCount(v.like_count)}</span>
+          <span>评论: ${fmtCount(v.comment_count)}</span>
+          <span>上传: ${fmtTs(v.create_time)}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function exportTkJson() {
+  $('tkDlMsg').textContent = '正在保存...';
+  try {
+    const resp = await fetch('/api/tiktok/export_json', { method: 'POST' });
+    const data = await resp.json();
+    if (!data.ok) { $('tkErr').textContent = data.error || '保存失败'; return; }
+    $('tkDlMsg').textContent = '已保存: ' + data.path + '（' + data.count + ' 条）';
+  } catch (e) {
+    $('tkErr').textContent = '网络错误: ' + e;
+  }
+}
+$('tkKw').addEventListener('keydown', e => { if (e.key === 'Enter') doTkSearch(); });
+
+/* ================= TikTok 热搜 ================= */
+async function loadTkHot() {
+  const region = $('tkHotRegion').value;
+  $('tkHotTraffic').textContent = '加载中...';
+  $('tkHotList').innerHTML = '<div class="hot-loading">加载中...</div>';
+  try {
+    const resp = await fetch('/api/tiktok/hot', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ region, count: parseInt($('tkHotCount').value) || 30 })
+    });
+    const data = await resp.json();
+    if (!data.ok) { $('tkHotTraffic').textContent = data.error || '获取失败'; return; }
+    $('tkHotTraffic').textContent = '本次热搜消耗流量: ' + fmtBytes(data.traffic_bytes)
+                                  + '  共 ' + data.count + ' 条';
+    renderTkHot(data.items);
+  } catch (e) {
+    $('tkHotTraffic').textContent = '网络错误: ' + e;
+  }
+}
+function renderTkHot(items) {
+  const el = $('tkHotList');
+  if (!items.length) { el.innerHTML = '<div class="hot-empty">暂无数据</div>'; return; }
+  el.innerHTML = items.map(it => {
+    const zh = it.title_zh && it.title_zh !== it.title
+      ? `<div class="htr" title="${esc(it.title_zh)}">${esc(it.title_zh)}</div>` : '';
+    return `<div class="hot-item clickable" onclick="tkHotSearch('${encodeURIComponent(it.title)}')" title="点击后填入关键词搜索: ${esc(it.title)}">
+      <div class="hrow">
+        <span class="rank">${it.rank}</span>
+        <span class="hregion">${esc(it.region)}</span>
+        <span class="htitle">${esc(it.title)}</span>
+        <span class="hheat">播放 ${fmtCount(it.play_count)}</span>
+      </div>${zh}
+      <div class="hdesc">@${esc(it.author_id)}　点赞 ${fmtCount(it.like_count)}　评论 ${fmtCount(it.comment_count)}</div>
+    </div>`;
+  }).join('');
+}
+/* 点击热搜标题 → 填入关键词并搜索 */
+function tkHotSearch(t) {
+  const title = decodeURIComponent(t);
+  switchTkTab('search');
+  $('tkKw').value = title;
+  doTkSearch();
+}
+$('tkHotRegion').addEventListener('change', loadTkHot);
+
+/* ================= TikTok 下载 ================= */
+let tkDlPolling = false;
+async function initTkDownload() {
+  if (!tkDlPolling) { tkDlPolling = true; pollTkStatus(); }
+  refreshTkJsonList();
+}
+async function refreshTkJsonList() {
+  try {
+    const resp = await fetch('/api/download/list_json');
+    const data = await resp.json();
+    if (!data.ok) { $('tkDlErr').textContent = data.error || '获取JSON列表失败'; return; }
+    const sel = $('tkDlJson');
+    const prev = sel.value;
+    const files = data.files.filter(f => f.name.toLowerCase().startsWith('tiktok_'));
+    sel.innerHTML = '<option value="">-- 选择 tiktok_*.json --</option>'
+      + files.map(f => `<option value="${esc(f.path)}">${esc(f.name)}（${(f.size / 1024).toFixed(0)}KB）</option>`).join('');
+    sel.value = prev;
+  } catch (e) {
+    $('tkDlErr').textContent = '网络错误: ' + e;
+  }
+}
+function getTkJsonPath() {
+  const manual = $('tkDlJsonPath').value.trim();
+  return manual || $('tkDlJson').value;
+}
+async function startTkDownload() {
+  const body = {
+    json_path: getTkJsonPath(),
+    save_dir: $('tkDlSaveDir').value.trim(),
+    proxy: $('tkDlProxy').value.trim(),
+    quality: $('tkDlQuality').value.trim(),
+    wait_seconds: parseInt($('tkDlWait').value) || 0,
+    cookie_mode: $('tkDlCookie').value,
+    src_lang: $('tkDlSrc').value.trim(),
+    tgt_lang: $('tkDlTgt').value.trim(),
+    dubbing: parseInt($('tkDlDub').value) || 0
+  };
+  $('tkDlErr').textContent = '';
+  try {
+    const resp = await fetch('/api/download/start', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await resp.json();
+    if (!data.ok) { $('tkDlErr').textContent = data.error || '启动失败'; return; }
+    pollTkStatus();
+  } catch (e) {
+    $('tkDlErr').textContent = '网络错误: ' + e;
+  }
+}
+async function stopTkDownload() {
+  try { await fetch('/api/download/stop', { method: 'POST' }); }
+  catch (e) { /* 忽略 */ }
+  $('tkDlStatus').textContent += '（正在停止...）';
+}
+async function pollTkStatus() {
+  if (!tkDlPolling) tkDlPolling = true;
+  try {
+    const resp = await fetch('/api/download/status');
+    const s = await resp.json();
+    if (!s.ok) return;
+    $('btnTkDlStart').disabled = s.running;
+    $('btnTkDlStop').disabled = !s.running;
+    if (s.error) $('tkDlErr').textContent = s.error;
+    if (s.running || s.finished) {
+      $('tkDlProgress').style.display = '';
+      const pct = s.total ? Math.round(s.index / s.total * 100) : 0;
+      let html = '状态: ' + esc(s.message) + '<br>';
+      if (s.total) html += `进度: ${s.index}/${s.total}（${pct}%）　成功 ${s.done}　失败 ${s.failed}　跳过 ${s.skipped}`;
+      if (s.excel) {
+        html += s.excel.error
+          ? '<br>Excel 写入失败: ' + esc(s.excel.error)
+          : `<br>已写入 tasks_setting.xlsx：新增 ${s.excel.added} 条，共 ${s.excel.total} 条（${esc(s.excel.path)}）`;
+      }
+      $('tkDlProgress').innerHTML = html;
+    } else {
+      $('tkDlProgress').style.display = 'none';
+    }
+    $('tkDlList').innerHTML = s.results.map(dlLine).join('');
+    if (s.running) setTimeout(pollTkStatus, 2000);
+  } catch (e) {
+    $('tkDlErr').textContent = '网络错误: ' + e;
+  }
+}
+</script>
+</body>
+</html>
