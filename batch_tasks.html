@@ -75,6 +75,35 @@ tr.dirty:hover td { background: #28301d; }
 .btn5:disabled { opacity: .35; cursor: not-allowed; }
 .ops { white-space: nowrap; }
 .ops .btn3.sm, .ops .btn5 { margin-right: 6px; }
+/* ===== 上传列 / 徽标 ===== */
+.btn4.sm { padding: 4px 12px; font-size: 13px; }
+.up-cell { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+.up-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.upbadge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; white-space: nowrap; }
+.up-ok { background: #123b22; color: #7ee787; }
+.up-fail { background: #3b1616; color: #ff6b6b; }
+.up-run { background: #3b3116; color: #ffd166; }
+.up-wait { background: #22262f; color: #5a6270; }
+/* ===== 上传弹窗 ===== */
+#upModal { position: fixed; inset: 0; background: rgba(0,0,0,.78); z-index: 110; display: none; align-items: center; justify-content: center; padding: 24px; }
+.up-box { background: #171a21; border: 1px solid #2a2f3a; border-radius: 10px; padding: 18px; width: min(680px, 96vw); max-height: 90vh; overflow-y: auto; }
+.up-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 15px; color: #fff; word-break: break-all; }
+.up-head .btn3 { margin-left: auto; white-space: nowrap; flex-shrink: 0; }
+.up-form { display: flex; flex-direction: column; gap: 10px; }
+.up-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #9aa4b2; }
+.up-form textarea.ed { resize: vertical; }
+.up-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.up-check { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 6px; font-size: 13px !important; color: #e8e8e8 !important; cursor: pointer; }
+.up-check input[type=checkbox], .up-check input[type=radio] { accent-color: #4d8dff; }
+.up-label { font-size: 13px; color: #9aa4b2; margin-top: 2px; }
+.up-plat { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #0f1115; border: 1px solid #22262f; border-radius: 6px; padding: 8px 10px; }
+.up-plat .ed { width: auto; min-width: 120px; }
+.up-tid { width: 80px !important; }
+.up-actions { display: flex; gap: 10px; margin-top: 14px; }
+#upProgress { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.up-line { background: #0f1115; border: 1px solid #22262f; border-radius: 6px; padding: 8px 10px; font-size: 12px; }
+.up-log { margin-top: 6px; white-space: pre-wrap; word-break: break-all; color: #5a6270; font-size: 11px; max-height: 120px; overflow-y: auto; }
+.up-done { color: #7ee787; font-weight: 600; margin-top: 8px; }
 /* ===== 视频播放器弹窗 ===== */
 #pvModal { position: fixed; inset: 0; background: rgba(0,0,0,.78); z-index: 100; display: none; align-items: center; justify-content: center; padding: 24px; }
 .pv-box { background: #171a21; border: 1px solid #2a2f3a; border-radius: 10px; padding: 14px; width: min(960px, 96vw); }
@@ -87,7 +116,7 @@ tr.dirty:hover td { background: #28301d; }
 <header>
   <div>
     <h1>VideoLingo 批次任务</h1>
-    <div class="sub">列表1 设置角色/情感后批量配音；列表2 查看配音成品并播放</div>
+    <div class="sub">列表1 设置角色/情感后批量配音；列表2 查看配音成品并播放；两表均可一键上传到抖音/快手/小红书/B站/视频号</div>
   </div>
   <a class="back" href="/" target="_blank">← 返回搜索页</a>
 </header>
@@ -118,6 +147,7 @@ tr.dirty:hover td { background: #28301d; }
             <th>语言</th>
             <th>字幕状态</th>
             <th>配音状态</th>
+            <th>上传</th>
             <th>角色1</th>
             <th>角色2</th>
             <th>角色3</th>
@@ -142,6 +172,7 @@ tr.dirty:hover td { background: #28301d; }
             <th>视频文件</th>
             <th>语言</th>
             <th>配音状态</th>
+            <th>上传</th>
             <th>操作</th>
           </tr>
         </thead>
@@ -167,6 +198,38 @@ tr.dirty:hover td { background: #28301d; }
 <datalist id="dlPersona"></datalist>
 <datalist id="dlInstruct"></datalist>
 
+<!-- ===== 多平台上传弹窗 ===== -->
+<div id="upModal">
+  <div class="up-box">
+    <div class="up-head">
+      <span id="upTitle"></span>
+      <button class="btn3" onclick="closeUpload()">关闭</button>
+    </div>
+    <div class="up-form">
+      <label>标题<input id="upInputTitle" class="ed" placeholder="视频标题"></label>
+      <label>简介<textarea id="upInputDesc" class="ed" rows="2" placeholder="可选"></textarea></label>
+      <label>标签<input id="upInputTags" class="ed" placeholder="多个标签用逗号分隔，可选"></label>
+      <div class="up-row">
+        <label class="up-check">定时发布<input type="datetime-local" id="upInputSchedule"></label>
+        <span class="muted">留空 = 立即发布（YouTube 不支持定时，视频号/抖音/快手/小红书/B站 均支持）</span>
+      </div>
+      <div class="up-row">
+        <span class="up-label">浏览器模式：</span>
+        <label class="up-check"><input type="radio" name="upHeadless" value="1" checked> 无头</label>
+        <label class="up-check"><input type="radio" name="upHeadless" value="0"> 有头（可见浏览器窗口，便于观察）</label>
+        <span class="muted">B站 走命令行，此选项不适用</span>
+      </div>
+      <div class="up-label">选择发布平台与账号：</div>
+      <div id="upPlatforms"></div>
+    </div>
+    <div class="up-actions">
+      <button class="btn2" id="upBtnStart" onclick="startUpload()">开始上传</button>
+      <button class="btn3" onclick="closeUpload()">取消</button>
+    </div>
+    <div id="upProgress"></div>
+  </div>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
@@ -177,6 +240,13 @@ let personas = [];
 let tasks = [];            // 服务端任务列表（当前轮询快照）
 let settings = {};         // video_file -> {speaker:[..], instruct:[..], dirty:bool}（本地编辑状态）
 const DIRTY_CLASS = 'dirty';
+
+// ---- 多平台上传状态 ----
+let upPlatforms = [];      // 平台定义 [{key,name,headless,tid}]
+let upAccounts = {};       // {平台 -> [账号]}
+let upStatuses = {};       // {video_file -> {sub/dub -> {平台 -> 记录}}}
+let upJob = null;          // 当前打开弹窗对应的 {video_file, kind}
+let upTimer = null;        // 上传进度轮询定时器
 
 function fmtBytes(n) {
   n = Number(n) || 0;
@@ -270,6 +340,30 @@ function renderTts(tts) {
   }
 }
 
+/* ===== 上传徽标 / 单元格 ===== */
+function upBadge(platKey, r) {
+  const pf = (upPlatforms.find(x => x.key === platKey) || {});
+  const name = pf.name || platKey;
+  const cls = r.status === 'success' ? 'up-ok' : r.status === 'failed' ? 'up-fail'
+    : r.status === 'uploading' ? 'up-run' : 'up-wait';
+  const stText = r.status === 'success' ? '已上传' : r.status === 'failed' ? '失败'
+    : r.status === 'uploading' ? '上传中' : '排队中';
+  const parts = [stText, name, '账号: ' + (r.account || '-')];
+  if (r.schedule) parts.push('定时: ' + r.schedule);
+  if (r.time) parts.push(new Date(r.time * 1000).toLocaleString());
+  return `<span class="upbadge ${cls}" title="${esc(parts.join(' / '))}">${name}</span>`;
+}
+
+function upCell(t, i, kind) {
+  const fileOk = kind === 'sub' ? !!t.sub_file : !!t.dub_file;
+  const recs = (upStatuses[t.video_file] || {})[kind] || {};
+  const badges = Object.keys(recs).map(k => upBadge(k, recs[k])).join(' ');
+  const btn = fileOk
+    ? `<button class="btn4 sm" onclick="openUpload(${i},'${kind}')">上传</button>`
+    : `<button class="btn3 sm" disabled title="暂无${kind === 'sub' ? '字幕' : '配音'}成品">上传</button>`;
+  return `<div class="up-cell">${badges ? `<div class="up-badges">${badges}</div>` : ''}<div>${btn}</div></div>`;
+}
+
 function renderTables(data) {
   tasks = data.tasks || [];
   // 保留本地未保存的编辑；未被编辑的行跟随服务端最新值（如 bat 写回的状态）
@@ -304,6 +398,7 @@ function renderTables(data) {
       <td><span class="lang">${esc(t.source_lang || '-')}</span> → <span class="lang">${esc(t.target_lang || '-')}</span></td>
       <td>${badge(t.sub_status)}</td>
       <td>${badge(t.dub_status)}</td>
+      <td>${upCell(t, i, 'sub')}</td>
       <td>${spk(0)}</td><td>${spk(1)}</td><td>${spk(2)}</td>
       <td>${ins(0)}</td><td>${ins(1)}</td><td>${ins(2)}</td>
       <td class="ops">${playBtn}${saveBtn}${resetBtn}</td>
@@ -319,6 +414,7 @@ function renderTables(data) {
       <td class="fname" title="${esc(t.video_file)}">${esc(t.video_file)}</td>
       <td><span class="lang">${esc(t.source_lang || '-')}</span> → <span class="lang">${esc(t.target_lang || '-')}</span></td>
       <td>${badge(t.dub_status)}</td>
+      <td>${upCell(t, ti, 'dub')}</td>
       <td class="ops"><button class="btn3 sm" onclick="playVideo(${ti},'dub')">播放配音</button></td>
     </tr>`;
   }).join('');
@@ -403,6 +499,110 @@ async function resetDub(i) {
   }
 }
 
+/* ===== 多平台上传 ===== */
+function openUpload(i, kind) {
+  const t = tasks[i];
+  if (!t) return;
+  const file = kind === 'sub' ? t.sub_file : t.dub_file;
+  if (!file) { alert(kind === 'sub' ? '暂无字幕成品' : '暂无配音成品'); return; }
+  upJob = { video_file: t.video_file, kind };
+  $('upTitle').textContent = (kind === 'sub' ? '上传字幕成品' : '上传配音成品') + '：' + t.video_file;
+  $('upInputTitle').value = t.video_file.replace(/\.[^.]+$/, '');
+  $('upInputDesc').value = '';
+  $('upInputTags').value = '';
+  $('upInputSchedule').value = '';
+  // 平台列表：有账号的平台默认勾选，账号取第一个；B站显示分区ID
+  $('upPlatforms').innerHTML = upPlatforms.map(pf => {
+    const accs = upAccounts[pf.key] || [];
+    const sel = accs.length
+      ? `<select class="ed" data-plat="${pf.key}">${accs.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('')}</select>`
+      : `<span class="muted">无账号（需先在参考项目登录）</span>`;
+    const tid = pf.tid ? `<label class="up-check">分区ID<input type="number" class="ed up-tid" data-plat="${pf.key}" value="214"></label>` : '';
+    return `<div class="up-plat"><label class="up-check"><input type="checkbox" data-plat="${pf.key}" ${accs.length ? 'checked' : 'disabled'}> ${pf.name}</label>${sel}${tid}</div>`;
+  }).join('');
+  $('upProgress').innerHTML = '';
+  $('upBtnStart').disabled = false;
+  $('upModal').style.display = 'flex';
+}
+
+async function startUpload() {
+  if (!upJob) return;
+  const platforms = [];
+  document.querySelectorAll('#upPlatforms .up-plat').forEach(row => {
+    const cb = row.querySelector('input[type=checkbox]');
+    if (!cb || !cb.checked) return;
+    const plat = cb.dataset.plat;
+    const sel = row.querySelector('select');
+    const acc = sel ? sel.value : '';
+    const tidEl = row.querySelector('.up-tid');
+    platforms.push({ platform: plat, account: acc, tid: tidEl ? tidEl.value : '214' });
+  });
+  if (!platforms.length) { alert('请至少勾选一个平台'); return; }
+  const body = {
+    video_file: upJob.video_file,
+    kind: upJob.kind,
+    title: $('upInputTitle').value.trim(),
+    desc: $('upInputDesc').value.trim(),
+    tags: $('upInputTags').value.trim(),
+    schedule: ($('upInputSchedule').value || '').replace('T', ' '),
+    headless: document.querySelector('input[name=upHeadless]:checked').value === '1',
+    tid: platforms[0].tid,
+    platforms,
+  };
+  if (!body.title) { alert('请填写标题'); return; }
+  try {
+    const resp = await fetch('/api/upload/start', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await resp.json();
+    if (!data.ok) { alert(data.error || '启动失败'); return; }
+    $('upBtnStart').disabled = true;
+    pollUpload();
+  } catch (e) {
+    alert('网络错误: ' + e);
+  }
+}
+
+function pollUpload() {
+  clearInterval(upTimer);
+  upTimer = setInterval(async () => {
+    try {
+      const resp = await fetch('/api/upload/progress');
+      const d = await resp.json();
+      if (!d.ok) return;
+      if (d.active) {
+        renderUpProgress(d);
+      } else {
+        clearInterval(upTimer);
+        renderUpProgress(d);
+        $('upBtnStart').disabled = false;
+        $('upProgress').insertAdjacentHTML('beforeend', '<div class="up-done">✔ 上传任务已结束，状态已刷新</div>');
+        refreshNow();          // 刷新表格徽标
+      }
+    } catch (e) { /* 网络抖动忽略，下轮重试 */ }
+  }, 2000);
+}
+
+function renderUpProgress(d) {
+  const list = (d.platforms || []).map(r => {
+    const pf = (upPlatforms.find(x => x.key === r.platform) || {});
+    const name = pf.name || r.platform;
+    const cls = r.status === 'success' ? 'up-ok' : r.status === 'failed' ? 'up-fail'
+      : r.status === 'uploading' ? 'up-run' : 'up-wait';
+    const txt = r.status === 'success' ? '成功' : r.status === 'failed' ? '失败'
+      : r.status === 'uploading' ? '上传中…' : '等待中';
+    const log = r.log ? `<div class="up-log">${esc(r.log.split('\n').slice(-3).join('\n'))}</div>` : '';
+    return `<div class="up-line"><span class="upbadge ${cls}">${name} ${txt}</span> <span class="muted">账号: ${esc(r.account || '-')}</span>${log}</div>`;
+  }).join('');
+  $('upProgress').innerHTML = list || '<div class="muted">暂无平台进度</div>';
+}
+
+function closeUpload() {
+  clearInterval(upTimer);
+  $('upModal').style.display = 'none';
+}
+
 /* ===== 视频播放 ===== */
 function playVideo(i, kind) {
   const t = tasks[i];
@@ -422,19 +622,35 @@ function closePlayer() {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && $('pvModal').style.display === 'flex') closePlayer();
+  if (e.key !== 'Escape') return;
+  if ($('pvModal').style.display === 'flex') closePlayer();
+  if ($('upModal').style.display === 'flex') closeUpload();
 });
 $('pvModal').addEventListener('click', e => {
   if (e.target === $('pvModal')) closePlayer();
+});
+$('upModal').addEventListener('click', e => {
+  if (e.target === $('upModal')) closeUpload();
 });
 
 /* ===== 刷新 ===== */
 async function refreshNow() {
   $('updated').textContent = '更新中...';
   try {
-    const resp = await fetch('/api/batch/tasks');
-    const data = await resp.json();
+    const [tResp, uResp] = await Promise.all([
+      fetch('/api/batch/tasks'),
+      fetch('/api/upload/status')
+    ]);
+    const data = await tResp.json();
     if (!data.ok) { $('updated').textContent = data.error || '获取失败'; return; }
+    try {
+      const ud = await uResp.json();
+      if (ud.ok) {
+        upPlatforms = ud.platforms || [];
+        upAccounts = ud.accounts || {};
+        upStatuses = ud.statuses || {};
+      }
+    } catch (e) { /* 上传接口异常时仅跳过状态刷新 */ }
     renderBanners(data);
     renderSummary(data);
     renderState(data);

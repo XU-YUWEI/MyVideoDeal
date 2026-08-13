@@ -27,3 +27,8 @@ DOWNLOAD_SAVE_DIR = os.path.join(BATCH_DIR, "input")       # 视频保存目录�
 DOWNLOAD_EXCEL = os.path.join(BATCH_DIR, "tasks_setting.xlsx")  # VideoLingo 批量任务表
 DOWNLOAD_QUALITY = "bestvideo+bestaudio[language=en-US]/best"  # 默认画质格式
 DOWNLOAD_WAIT = 15        # 下载间隔秒数（防封）
+
+# ---- 多平台上传（social-auto-upload 参考项目）----
+SAU_DIR = r"D:\videosoftware\youtube\social-auto-upload"          # 参考项目根目录（含 sau_cli.py）
+SAU_PYTHON = r"D:\Users\xuyuwei\miniconda3\envs\social-auto-upload\python.exe"  # 运行 sau_cli.py 的 python
+SAU_UPLOAD_STATE = os.path.join(OUTPUT_DIR, "upload_status.json")  # 上传状态持久化文件

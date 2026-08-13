@@ -24,6 +24,7 @@ import downloader
 import hot
 import tiktok
 import translate
+import uploader
 from search import search_and_filter, save_raw_json
 
 PORT = 8090
@@ -99,6 +100,16 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, {"ok": True, **downloader.get_status()})
         elif path == "/api/progress":
             self._send(200, {"ok": True, **get_progress()})
+        elif path == "/api/upload/status":
+            self._send(200, {
+                "ok": True,
+                "platforms": [{"key": k, **v} for k, v in uploader.PLATFORMS.items()],
+                "accounts": uploader.list_accounts(),
+                "statuses": uploader.read_status(),
+                "progress": uploader.get_progress(),
+            })
+        elif path == "/api/upload/progress":
+            self._send(200, {"ok": True, **uploader.get_progress()})
         else:
             self._send(404, {"ok": False, "error": "页面不存在"})
 
@@ -155,6 +166,8 @@ class Handler(BaseHTTPRequestHandler):
             self._do_tiktok_hot(body)
         elif path == "/api/tiktok/export_json":
             self._do_tiktok_export()
+        elif path == "/api/upload/start":
+            self._do_upload_start(body)
         else:
             self._send(404, {"ok": False, "error": "接口不存在"})
 
@@ -528,6 +541,42 @@ class Handler(BaseHTTPRequestHandler):
             return
         print(f"下载任务已启动: {json_path} -> {cfg['save_dir']}")
         self._send(200, {"ok": True, **downloader.get_status()})
+
+    # ---------- 多平台上传 ----------
+    def _do_upload_start(self, p):
+        video_file = (p.get("video_file") or "").strip()
+        kind = (p.get("kind") or "").strip()
+        if kind not in ("sub", "dub"):
+            self._send(400, {"ok": False, "error": "未知的上传类型: %s" % kind})
+            return
+        file_path = batch_task.resolve_media(video_file, kind)
+        if not file_path:
+            self._send(400, {"ok": False, "error": "找不到成品视频（%s）" % (
+                "output_sub.mp4" if kind == "sub" else "output_dub.mp4")})
+            return
+        title = (p.get("title") or "").strip()
+        if not title:
+            self._send(400, {"ok": False, "error": "请填写标题"})
+            return
+        job = {
+            "video_file": video_file,
+            "kind": kind,
+            "file": file_path,
+            "title": title,
+            "desc": (p.get("desc") or "").strip(),
+            "tags": [t.strip() for t in (p.get("tags") or "").split(",") if t.strip()],
+            "schedule": (p.get("schedule") or "").strip(),
+            "headless": bool(p.get("headless", True)),
+            "tid": str(p.get("tid") or "214"),
+            "platforms": p.get("platforms") or [],
+        }
+        err = uploader.start_upload(job)
+        if err:
+            self._send(400, {"ok": False, "error": err})
+            return
+        names = ", ".join(x.get("platform") or "?" for x in job["platforms"])
+        print(f"上传任务已启动: {video_file} ({kind}) -> {names}")
+        self._send(200, {"ok": True, **uploader.get_progress()})
 
 
 def main():
